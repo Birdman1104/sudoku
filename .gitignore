@@ -1,0 +1,13 @@
+/.idea
+/.vscode
+/node_modules
+/dist
+/build
+/logs
+/temp
+/uploads
+/backups
+/cache
+/config
+/docs
+/tests

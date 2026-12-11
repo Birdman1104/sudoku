@@ -1,13 +1,6 @@
-import {
-  CellCoord,
-  CellState,
-  DIFFICULTIES,
-  Difficulty,
-  GameStatus,
-  HintResult,
-} from '../types';
-import { generateSudoku } from './sudokuGenerator';
-import { findLogicalHint } from './hintEngine';
+import { CellCoord, CellState, DIFFICULTIES, Difficulty, GameStatus, HintResult } from "../types";
+import { findLogicalHint } from "./hintEngine";
+import { generateSudoku } from "./sudokuGenerator";
 
 interface CellSnapshot {
   row: number;
@@ -27,15 +20,14 @@ export class GameState {
   public notesMode = false;
   public mistakes = 0;
   public elapsedSeconds = 0;
-  public status: GameStatus = 'playing';
+  public status: GameStatus = "playing";
   public activeHint: HintResult | null = null;
 
   private history: HistoryEntry[] = [];
 
   constructor(difficulty: Difficulty) {
     this.difficulty = difficulty;
-    const config =
-      DIFFICULTIES.find((d) => d.id === difficulty) ?? DIFFICULTIES[0];
+    const config = DIFFICULTIES.find((d) => d.id === difficulty) ?? DIFFICULTIES[0];
     const generated = generateSudoku(config.emptyCells);
 
     this.cells = Array.from({ length: 9 }, (_, r) =>
@@ -50,17 +42,17 @@ export class GameState {
           notes: new Set<number>(),
           isError: false,
         };
-      })
+      }),
     );
   }
 
   public selectCell(row: number, col: number): void {
-    if (this.status !== 'playing') return;
+    if (this.status !== "playing") return;
     this.selectedCell = { row, col };
   }
 
   public toggleNotesMode(): void {
-    if (this.status !== 'playing') return;
+    if (this.status !== "playing") return;
     this.notesMode = !this.notesMode;
   }
 
@@ -84,7 +76,7 @@ export class GameState {
   }
 
   public inputNumber(num: number): boolean {
-    if (this.status !== 'playing' || !this.selectedCell) return false;
+    if (this.status !== "playing" || !this.selectedCell) return false;
     const { row, col } = this.selectedCell;
     const cell = this.cells[row][col];
 
@@ -121,15 +113,10 @@ export class GameState {
     if (num === cell.solution) {
       cell.isError = false;
       // Clear active hint if it targeted this cell
-      if (
-        this.activeHint &&
-        this.activeHint.row === row &&
-        this.activeHint.col === col
-      ) {
+      if (this.activeHint && this.activeHint.row === row && this.activeHint.col === col) {
         this.activeHint = null;
       }
 
-      // Also clean up this digit from peer notes so notes stay helpful
       const boxRow = Math.floor(row / 3) * 3;
       const boxCol = Math.floor(col / 3) * 3;
       for (let i = 0; i < 9; i++) {
@@ -151,14 +138,14 @@ export class GameState {
       cell.isError = true;
       this.mistakes++;
       if (this.mistakes >= this.maxMistakes) {
-        this.status = 'lost';
+        this.status = "lost";
       }
     }
 
     this.pushHistory(affected);
 
-    if (this.status === 'playing' && this.checkWin()) {
-      this.status = 'won';
+    if (this.status === "playing" && this.checkWin()) {
+      this.status = "won";
       this.activeHint = null;
     }
 
@@ -166,7 +153,7 @@ export class GameState {
   }
 
   public eraseSelected(): boolean {
-    if (this.status !== 'playing' || !this.selectedCell) return false;
+    if (this.status !== "playing" || !this.selectedCell) return false;
     const { row, col } = this.selectedCell;
     const cell = this.cells[row][col];
 
@@ -182,7 +169,7 @@ export class GameState {
   }
 
   public undo(): boolean {
-    if (this.status !== 'playing') return false;
+    if (this.status !== "playing") return false;
     const entry = this.history.pop();
     if (!entry) return false;
 
@@ -200,7 +187,7 @@ export class GameState {
   }
 
   public requestHint(): HintResult | null {
-    if (this.status !== 'playing') return null;
+    if (this.status !== "playing") return null;
     const hint = findLogicalHint(this.cells);
     this.activeHint = hint;
     if (hint) {
@@ -210,7 +197,7 @@ export class GameState {
   }
 
   public applyActiveHint(): boolean {
-    if (this.status !== 'playing' || !this.activeHint) return false;
+    if (this.status !== "playing" || !this.activeHint) return false;
     const { row, col, value } = this.activeHint;
     this.selectedCell = { row, col };
     const wasNotesMode = this.notesMode;

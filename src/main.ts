@@ -1,4 +1,4 @@
-import { Application, Container } from "pixi.js";
+import { Application, Assets, Container } from "pixi.js";
 import "./style.css";
 import { THEME } from "./theme";
 import { Difficulty } from "./types";
@@ -17,6 +17,13 @@ async function bootstrap(): Promise<void> {
     resolution: Math.min(window.devicePixelRatio || 1, 2),
     autoDensity: true,
   });
+
+  await Assets.load([
+    { alias: "undo", src: "./undo.png" },
+    { alias: "erase", src: "./erase.png" },
+    { alias: "notes", src: "./notes.png" },
+    { alias: "hint", src: "./hint.png" },
+  ]);
 
   rootEl.appendChild(app.canvas);
 

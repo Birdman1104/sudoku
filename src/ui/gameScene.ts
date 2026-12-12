@@ -1,14 +1,10 @@
-import { Container, Graphics, Text } from 'pixi.js';
+import { Assets, Container, Graphics, Sprite, Text } from 'pixi.js';
 import { Difficulty, DIFFICULTIES } from '../types';
 import { THEME } from '../theme';
 import { GameState } from '../engine/gameState';
 import {
   createPrimaryButton,
   drawBackIcon,
-  drawEraseIcon,
-  drawHintIcon,
-  drawNotesIcon,
-  drawUndoIcon,
   formatTime,
 } from './components';
 import { EndModal } from './endModal';
@@ -45,10 +41,8 @@ export class GameScene extends Container {
   private cellViews: CellView[][] = [];
 
   // Action buttons
-  private undoBtnCircle!: Graphics;
-  private undoIcon!: Graphics;
-  private notesBtnCircle!: Graphics;
-  private notesIcon!: Graphics;
+  private undoSprite!: Sprite;
+  private notesActiveRing!: Graphics;
   private notesBadgeBg!: Graphics;
   private notesBadgeText!: Text;
 
@@ -301,7 +295,7 @@ export class GameScene extends Container {
 
   private buildActionButtons(): void {
     const btnY = 556;
-    const radius = 29;
+    const iconSize = 58;
     const spacing = BOARD_SIZE / 4;
 
     const actions: Array<{
@@ -322,30 +316,27 @@ export class GameScene extends Container {
       container.eventMode = 'static';
       container.cursor = 'pointer';
 
-      const circle = new Graphics();
-      circle
-        .circle(0, 0, radius)
-        .fill({ color: THEME.btnCircleBg })
-        .stroke({ color: THEME.btnCircleBorder, width: 1.5 });
-      container.addChild(circle);
-
-      const icon = new Graphics();
-      if (act.id === 'undo') {
-        drawUndoIcon(icon, THEME.btnIcon);
-        this.undoBtnCircle = circle;
-        this.undoIcon = icon;
-      } else if (act.id === 'erase') {
-        drawEraseIcon(icon, THEME.btnIcon);
-      } else if (act.id === 'notes') {
-        drawNotesIcon(icon, THEME.btnIcon);
-        this.notesBtnCircle = circle;
-        this.notesIcon = icon;
-      } else {
-        drawHintIcon(icon, THEME.btnIcon);
+      // Active ring behind Notes when notes mode is on (images already include white circle)
+      if (act.id === 'notes') {
+        this.notesActiveRing = new Graphics();
+        this.notesActiveRing
+          .circle(0, 0, iconSize / 2 + 3)
+          .stroke({ color: THEME.btnCircleActiveBorder, width: 3 });
+        this.notesActiveRing.visible = false;
+        container.addChild(this.notesActiveRing);
       }
-      container.addChild(icon);
 
-      // On/Off badge on the Notes button (matching screenshot)
+      const sprite = new Sprite(Assets.get(act.id));
+      sprite.anchor.set(0.5);
+      sprite.width = iconSize;
+      sprite.height = iconSize;
+      container.addChild(sprite);
+
+      if (act.id === 'undo') {
+        this.undoSprite = sprite;
+      }
+
+      // On/Off badge on the Notes button
       if (act.id === 'notes') {
         this.notesBadgeBg = new Graphics();
         this.notesBadgeBg.position.set(16, 20);
@@ -375,7 +366,7 @@ export class GameScene extends Container {
         },
       });
       lbl.anchor.set(0.5, 0);
-      lbl.position.set(0, radius + 10);
+      lbl.position.set(0, iconSize / 2 + 10);
       container.addChild(lbl);
 
       container.on('pointerdown', () => {
@@ -571,21 +562,11 @@ export class GameScene extends Container {
 
   private renderControls(): void {
     // Undo availability visual
-    const canUndo = this.state.canUndo();
-    this.undoBtnCircle.alpha = canUndo ? 1 : 0.55;
-    drawUndoIcon(this.undoIcon, canUndo ? THEME.btnIcon : THEME.textMuted);
+    this.undoSprite.alpha = this.state.canUndo() ? 1 : 0.45;
 
     // Notes active/inactive visual & badge
     const notesOn = this.state.notesMode;
-    this.notesBtnCircle.clear();
-    this.notesBtnCircle
-      .circle(0, 0, 29)
-      .fill({ color: notesOn ? THEME.btnCircleActiveBg : THEME.btnCircleBg })
-      .stroke({
-        color: notesOn ? THEME.btnCircleActiveBorder : THEME.btnCircleBorder,
-        width: notesOn ? 2 : 1.5,
-      });
-    drawNotesIcon(this.notesIcon, THEME.btnIcon);
+    this.notesActiveRing.visible = notesOn;
 
     this.notesBadgeBg.clear();
     this.notesBadgeBg
